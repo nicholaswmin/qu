@@ -4,8 +4,7 @@
 
 > A tiny, reliable-“ish” queue
 
-Delegates state semantics to [Redis streams][re-stream],  
-as much as possible, defaulting to [KISS][kiss] for most else.
+Delegates state semantics to [Redis streams][re-stream].
 
 ```sh
 npm i github:nicholaswmin/qu
@@ -66,8 +65,7 @@ npm test
 
 [MIT][license] © 2026 nicholaswmin
 
-[badge]: https://img.shields.io/badge/tests-67%20cases-blue
+[badge]: https://github.com/nicholaswmin/qu/actions/workflows/test.yml/badge.svg
 [ci]: https://github.com/nicholaswmin/qu/actions/workflows/test.yml
 [re-stream]: https://redis.io/docs/latest/develop/data-types/streams/
-[kiss]: https://en.wikipedia.org/wiki/KISS_principle
 [license]: LICENSE
