@@ -5,10 +5,9 @@ export default async function record(queue, job, operation, run) {
   const log = (mark, level = 'INFO', error) => console.log(JSON.stringify({
     time: new Date().toISOString(),
     level,
-    msg: `io.bitpaper.job.${operation}.${mark}`,
-    'io.bitpaper.job.type': job.constructor.name,
-    'io.bitpaper.session.id': String(job.id),
-    'user.id': job.userId,
+    msg: `qu.job.${operation}.${mark}`,
+    'qu.job.type': job.constructor.name,
+    'qu.job.id': String(job.id),
     'messaging.system.name': 'redis',
     'messaging.operation.type': operation,
     'messaging.operation.name': sending ? 'XADD' : 'process',

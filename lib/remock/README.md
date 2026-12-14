@@ -1,10 +1,14 @@
 # remock
 
-An in-memory Redis test double for Node.js 26+. No server or dependencies.
+In-memory Redis mock.  
+Bare min. of cmds, for stream-“ish” stuff.
+
+You may be looking for [ioredis-mock][io-mock]
 
 ## Usage
 
-Each instance owns a store. Use `duplicate()` to share it across connections.
+Use `new Remock()` for the first client.  
+Additional clients use the standard `duplicate()`.
 
 ```js
 import Remock from 'remock'
@@ -18,8 +22,7 @@ await reader.hget('prices', 'tea') // '3'
 
 ## Scripts
 
-`eval()` uses the script text to look up a synchronous JavaScript handler.
-Register it once per process.
+No Lua, but you can pass JS:
 
 ```js
 const lookup = "return redis.call('HGET', KEYS[1], ARGV[1])"
@@ -30,7 +33,8 @@ await redis.eval(lookup, 1, 'prices', 'tea') // '3'
 
 ## Snapshots
 
-Snapshots preserve data and settings. Handlers stay on the class.
+Serialise <-> revive data and settings.  
+Handlers carry over in the same process. Rest is dropped.
 
 ```js
 const json = JSON.stringify(redis)
@@ -46,6 +50,10 @@ await restored.eval(lookup, 1, 'prices', 'tea') // '3'
 node --run test
 ```
 
-## Author
+## License
 
-[@nicholaswmin](https://github.com/nicholaswmin)
+[MIT][license] © 2026 [@nicholaswmin][author]
+
+[io-mock]: https://github.com/stipsan/ioredis-mock
+[license]: ../../LICENSE
+[author]: https://github.com/nicholaswmin

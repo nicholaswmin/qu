@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import Client from 'ioredis'
+import { createClient } from 'redis'
 
 import pkg from '../../../package.json' with { type: 'json' }
 
@@ -14,10 +15,15 @@ const prefix = `${pkg.name}-redis-`
 export default class Redis {
   #dir
   #server
-  #clients = new Set()
+  #clients
   #control
 
+  get #socket() {
+    return join(this.#dir, 'redis.sock')
+  }
+
   async start() {
+    this.#clients = new DisposableStack()
     this.#dir ??= await mkdtemp(join(tmpdir(), `${prefix}${process.pid}-`))
 
     const url = await this.restart()
@@ -27,16 +33,23 @@ export default class Redis {
   }
 
   connect() {
-    const client = new Client({ path: join(this.#dir, 'redis.sock') })
+    const client = new Client({ path: this.#socket })
 
-    this.#clients.add(client)
+    this.#clients.defer(() => client.disconnect())
     return client
+  }
+
+  async connectNode(options) {
+    const client = createClient({ ...options, socket: { path: this.#socket } })
+
+    this.#clients.defer(() => client.destroy())
+    return client.connect()
   }
 
   async restart() {
     await this.#terminate()
 
-    const socket = join(this.#dir, 'redis.sock')
+    const socket = this.#socket
 
     this.#server = spawn('redis-server', [
       '--port', '0', '--unixsocket', socket, '--dir', this.#dir,
@@ -89,10 +102,7 @@ export default class Redis {
   }
 
   async stop() {
-    for (const client of this.#clients)
-      client.disconnect()
-
-    this.#clients.clear()
+    this.#clients.dispose()
     await this.#terminate()
     await rm(this.#dir, { recursive: true, force: true })
     this.#dir = undefined

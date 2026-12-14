@@ -11,7 +11,7 @@ test('A queue', async t => {
   t.before(async () => {
     await redis.start()
     producer = redis.connect()
-    alice = redis.connect()
+    alice = await redis.connectNode({ RESP: 2 })
     bob = redis.connect()
   })
 

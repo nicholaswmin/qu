@@ -6,9 +6,8 @@ import { Queue } from '../index.js'
 
 const redis = new Redis()
 const details = {
-  'io.bitpaper.job.type': 'Task',
-  'io.bitpaper.session.id': 'maths',
-  'user.id': 'alice',
+  'qu.job.type': 'Task',
+  'qu.job.id': 'maths',
   'messaging.system.name': 'redis',
   'messaging.destination.name': 'task'
 }
@@ -27,7 +26,6 @@ test('The console log', async t => {
     await redis.reset()
     t.queue = new Queue(client, Task)
     t.task = new Task('maths')
-    t.task.userId = 'alice'
     t.records = []
 
     t.mock.method(console, 'log', line => t.records.push(JSON.parse(line)))
@@ -47,7 +45,7 @@ test('The console log', async t => {
 
       await t.test('records send.start followed by send.end', t => {
         t.assert.deepStrictEqual(t.records.map(record => record.msg), [
-          'io.bitpaper.job.send.start', 'io.bitpaper.job.send.end'
+          'qu.job.send.start', 'qu.job.send.end'
         ])
         for (const record of t.records) {
           t.assert.strictEqual(record.time, new Date(record.time).toISOString())
@@ -69,7 +67,7 @@ test('The console log', async t => {
 
       await t.test('records send.start followed by send.exception', t => {
         t.assert.deepStrictEqual(t.records.map(record => record.msg), [
-          'io.bitpaper.job.send.start', 'io.bitpaper.job.send.exception'
+          'qu.job.send.start', 'qu.job.send.exception'
         ])
         t.assert.partialDeepStrictEqual(t.records[1], {
           ...send,
@@ -104,7 +102,7 @@ test('The console log', async t => {
 
       await t.test('records process.start followed by process.end', t => {
         t.assert.deepStrictEqual(t.records.map(record => record.msg), [
-          'io.bitpaper.job.process.start', 'io.bitpaper.job.process.end'
+          'qu.job.process.start', 'qu.job.process.end'
         ])
         const expected = { ...t.details, level: 'INFO' }
 
@@ -124,7 +122,7 @@ test('The console log', async t => {
 
       await t.test('records process.start followed by process.exception', t => {
         t.assert.deepStrictEqual(t.records.map(record => record.msg), [
-          'io.bitpaper.job.process.start', 'io.bitpaper.job.process.exception'
+          'qu.job.process.start', 'qu.job.process.exception'
         ])
         t.assert.partialDeepStrictEqual(t.records[1], {
           ...t.details,

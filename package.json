@@ -1,7 +1,9 @@
 {
   "name": "qu",
   "version": "0.1.0",
+  "description": "A tiny, reliable-“ish” queue",
   "author": "nicholaswmin",
+  "license": "MIT",
   "homepage": "https://github.com/nicholaswmin/qu#readme",
   "bugs": {
     "url": "https://github.com/nicholaswmin/qu/issues"
@@ -16,7 +18,16 @@
   "engines": {
     "node": ">=26"
   },
-  "dependencies": {
-    "ioredis": "^6.1.1"
+  "peerDependencies": {
+    "ioredis": "^6.1.1",
+    "redis": "^6.4.0"
+  },
+  "peerDependenciesMeta": {
+    "ioredis": { "optional": true },
+    "redis": { "optional": true }
+  },
+  "devDependencies": {
+    "ioredis": "^6.1.1",
+    "redis": "^6.4.0"
   }
 }

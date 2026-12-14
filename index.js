@@ -4,6 +4,7 @@ import Remock from './lib/remock/index.js'
 import handlers from './handlers.js'
 import record from './log.js'
 import { add, release } from './scripts.js'
+import stream from './stream.js'
 
 const memory = new Remock(handlers)
 
@@ -14,10 +15,9 @@ export class Job {
 }
 
 export class Queue {
-  #redis
+  #stream
   #Job
   #name
-  #keys
   #concurrency
 
   constructor(redis, JobType, options) {
@@ -29,10 +29,9 @@ export class Queue {
     if (!Number.isSafeInteger(concurrency) || concurrency < 1)
       throw new RangeError('Concurrency must be a positive integer')
 
-    this.#redis = redis ?? memory
     this.#Job = JobType ?? Job
     this.#name = this.#Job.name.toLowerCase()
-    this.#keys = [this.#name, `${this.#name}:active`]
+    this.#stream = stream(redis ?? memory, this.#name)
     this.#concurrency = concurrency
   }
 
@@ -41,11 +40,11 @@ export class Queue {
       throw new TypeError(`Expected a ${this.#Job.name} job`)
 
     return record(this.#name, job, 'send', async () => {
-      const { id, userId } = job
-      const data = JSON.stringify({ id, userId })
+      const { id } = job
+      const data = JSON.stringify({ id })
 
       while (true) {
-        const entry = await this.#redis.eval(add, 2, ...this.#keys, id, data)
+        const entry = await this.#stream.eval(add, id, data)
 
         if (entry)
           return entry
@@ -56,19 +55,14 @@ export class Queue {
   }
 
   eject(id) {
-    return this.#redis.eval(release, 2, ...this.#keys, id)
+    return this.#stream.eval(release, id)
   }
 
   async take(consumer, timeout = 5000) {
-    const reader = this.#redis.duplicate()
+    using reader = await this.#stream.reader(consumer)
+    const [job] = await this.#read(reader, 1, timeout)
 
-    try {
-      const [job] = await this.#read(reader, consumer, 1, timeout)
-
-      return job ?? null
-    } finally {
-      reader.disconnect()
-    }
+    return job ?? null
   }
 
   process(job) {
@@ -78,8 +72,7 @@ export class Queue {
       throw new TypeError('Expected a delivered job')
 
     return record(this.#name, job, 'process', async () => {
-      const finish = () =>
-        this.#redis.eval(release, 2, ...this.#keys, id, entryId)
+      const finish = () => this.#stream.eval(release, id, entryId)
       let result
 
       try {
@@ -98,11 +91,15 @@ export class Queue {
   }
 
   async run(consumer, { signal } = {}) {
-    const reader = this.#redis.duplicate()
+    if (signal?.aborted)
+      return
+
     const active = new Set()
     let available
 
     try {
+      using reader = await this.#stream.reader(consumer, signal)
+
       while (!signal?.aborted) {
         const free = this.#concurrency - active.size
 
@@ -113,7 +110,7 @@ export class Queue {
           continue
         }
 
-        const jobs = await this.#read(reader, consumer, free, 250)
+        const jobs = await this.#read(reader, free, 250)
 
         for (const job of jobs) {
           const settled = () => {
@@ -126,41 +123,30 @@ export class Queue {
         }
       }
     } finally {
-      reader.disconnect()
       await Promise.all(active)
     }
   }
 
-  async #read(reader, consumer, count, timeout) {
-    const read = () => reader.xreadgroup('GROUP', 'workers', consumer,
-      'COUNT', count, 'BLOCK', timeout, 'STREAMS', this.#name, '>')
+  async #read(reader, count, timeout) {
+    const read = () => reader.read(count, timeout)
 
-    const records = await read().catch(async error => {
+    const entries = await read().catch(async error => {
       if (!error.message.startsWith('NOGROUP'))
         throw error
 
-      await reader.xgroup('CREATE', this.#name, 'workers', 0, 'MKSTREAM')
-        .catch(error => {
-          if (!error.message.startsWith('BUSYGROUP'))
-            throw error
-        })
+      await reader.create().catch(error => {
+        if (!error.message.startsWith('BUSYGROUP'))
+          throw error
+      })
 
       return read()
     })
 
-    if (!records)
-      return []
-
-    const [[, entries]] = records
-
-    return entries.map(([entryId, [, data]]) => {
-      const { id, userId } = JSON.parse(data)
+    return entries.map(([entryId, data]) => {
+      const { id } = JSON.parse(data)
       const job = new this.#Job(id)
 
       job.entryId = entryId
-      if (userId != null)
-        job.userId = userId
-
       return job
     })
   }

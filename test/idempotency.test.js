@@ -12,7 +12,7 @@ test('A job', async t => {
   t.before(async () => {
     await redis.start()
     first = redis.connect()
-    second = redis.connect()
+    second = await redis.connectNode()
   })
 
   t.after(() => redis.stop())
