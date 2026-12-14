@@ -1,0 +1,9 @@
+{
+  "name": "remock",
+  "private": true,
+  "type": "module",
+  "exports": "./index.js",
+  "scripts": {
+    "test": "node --test --test-timeout=5000 'test/*.test.js'"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "qu",
+  "version": "0.1.0",
+  "author": "nicholaswmin",
+  "homepage": "https://github.com/nicholaswmin/qu#readme",
+  "bugs": {
+    "url": "https://github.com/nicholaswmin/qu/issues"
+  },
+  "private": true,
+  "type": "module",
+  "exports": "./index.js",
+  "files": ["*.js", "lib/remock/index.js"],
+  "scripts": {
+    "test": "node --test-global-setup=./test/hooks/global.js --test --test-timeout=5000 '**/*.test.js'"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "dependencies": {
+    "ioredis": "^6.1.1"
+  }
+}

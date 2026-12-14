@@ -1,0 +1,18 @@
+name: test
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    container: redis:8.12
+    steps:
+      - uses: actions/checkout@v7
+      - run: apt-get update && apt-get install -y libatomic1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci && node --run test
